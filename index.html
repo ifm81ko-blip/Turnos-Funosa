@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mis Turnos FUNOSA">
+  <meta name="theme-color" content="#1e40af">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <title>Mis Turnos · FUNOSA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #F1F5F9; min-height: 100vh; max-width: 480px; margin: 0 auto; color: #1E293B; }
+    
+    /* HEADER */
+    .header { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid #E2E8F0; padding: 12px 16px 10px; display: flex; align-items: center; justify-content: space-between; }
+    .header-left .sub { font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 1px; text-transform: uppercase; }
+    .header-left .title { font-size: 17px; font-weight: 800; color: #0F172A; }
+    .hbadge { display: flex; align-items: center; gap: 5px; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+    
+    /* CONTENT */
+    .content { padding-bottom: 92px; }
+    
+    /* TABBAR */
+    .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-top: 1px solid #E2E8F0; display: flex; padding: 6px 0 max(14px, env(safe-area-inset-bottom)); z-index: 50; }
+    .tb { flex: 1; background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0; font-size: 9px; font-weight: 700; color: #94A3B8; transition: color .15s; }
+    .tb.on { color: var(--ac, #3B82F6); }
+    .tb-icon { font-size: 19px; }
+    .tb-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ac, #3B82F6); margin-top: 1px; }
+
+    /* TURNO COLORS */
+    .tc-T { --tc: #F97316; --tb: #FFF7ED; --tbr: #FDBA74; --td: #C2410C; }
+    .tc-M { --tc: #0EA5E9; --tb: #F0F9FF; --tbr: #7DD3FC; --td: #0369A1; }
+    .tc-N { --tc: #6366F1; --tb: #EEF2FF; --tbr: #A5B4FC; --td: #4338CA; }
+    .tc-L { --tc: #64748B; --tb: #F8FAFC; --tbr: #CBD5E1; --td: #334155; }
+
+    /* HOY CARD */
+    .hcard { margin: 14px 14px 0; border-radius: 20px; padding: 22px 18px; color: #fff; position: relative; overflow: hidden; }
+    .hcard::after { content: ''; position: absolute; right: -20px; top: -20px; width: 120px; height: 120px; background: rgba(255, 255, 255, .08); border-radius: 50%; }
+    .hcard-lbl { font-size: 11px; font-weight: 700; opacity: .8; letter-spacing: 1px; text-transform: uppercase; }
+    .hcard-main { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+    .hcard-emoji { font-size: 48px; line-height: 1; }
+    .hcard-nombre { font-size: 30px; font-weight: 800; line-height: 1; }
+    .hcard-sub { font-size: 12px; opacity: .85; margin-top: 4px; }
+    .hcard-dates { font-size: 11px; opacity: .75; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .2); }
+
+    /* SEMANA DÍAS */
+    .sgrid { display: flex; gap: 4px; margin: 12px 14px 0; }
+    .dcel { flex: 1; border-radius: 10px; padding: 6px 2px; text-align: center; cursor: pointer; border: 1.5px solid #E2E8F0; background: #fff; transition: transform .1s; position: relative; }
+    .dcel:active { transform: scale(.93); }
+    .dcel.hoy { border-color: transparent; }
+    .dcel.fest { border-color: #FDBA74; background: #FFFBF7; }
+    .dcel-dow { font-size: 9px; font-weight: 700; color: #94A3B8; }
+    .dcel-num { font-size: 14px; font-weight: 700; color: #0F172A; margin-top: 1px; }
+    .dcel.hoy .dcel-dow, .dcel.hoy .dcel-num { color: #fff; }
+    .dcel-dot { width: 5px; height: 5px; border-radius: 50%; margin: 3px auto 0; }
+    .dcel-fdot { width: 5px; height: 5px; border-radius: 50%; margin: 2px auto 0; }
+
+    /* SECCIÓN LBL */
+    .slbl { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .5px; margin: 16px 14px 7px; }
+
+    /* PRÓXIMOS CAMBIOS */
+    .ccard { display: flex; align-items: center; gap: 10px; border-radius: 13px; padding: 11px 13px; margin: 0 14px 7px; border: 1px solid; }
+    .cemoji { font-size: 24px; }
+    .cinfo { flex: 1; }
+    .cnombre { font-size: 14px; font-weight: 700; }
+    .csub { font-size: 11px; color: #64748B; margin-top: 2px; }
+    .cbadge { font-size: 10px; font-weight: 700; border-radius: 7px; padding: 3px 7px; }
+
+    /* CALENDARIO MES */
+    .mnav { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; }
+    .nbtn { background: #F1F5F9; border: none; border-radius: 10px; width: 36px; height: 36px; font-size: 22px; cursor: pointer; font-weight: 700; color: #334155; display: flex; align-items: center; justify-content: center; }
+    .nbtn:active { background: #E2E8F0; }
+    .mnom { font-size: 17px; font-weight: 800; color: #0F172A; text-align: center; }
+    .mano { font-size: 12px; color: #64748B; text-align: center; }
+    .calgrid { display: grid; grid-template-columns: 40px repeat(7, 1fr); gap: 2px; padding: 0 10px; }
+    .cahdr { font-size: 10px; color: #94A3B8; text-align: center; font-weight: 700; padding: 3px 0; }
+    
+    .sembdg { border-radius: 7px; padding: 2px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 38px; cursor: pointer; transition: opacity .15s; border: 1px dashed #CBD5E1; }
+    .sembdg:active { opacity: .7; }
+    .sembdg.has-exc { border: 2px solid #7E22CE !important; box-shadow: 0 0 4px rgba(126, 34, 206, 0.2); }
+    .se { font-size: 11px; }
+    .sp { font-size: 8px; font-weight: 800; }
+    
+    .caldia { border-radius: 7px; padding: 3px 1px; text-align: center; border: 1px solid #E2E8F0; background: #fff; cursor: pointer; min-height: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+    .caldia:active { opacity: .7; }
+    .caldia.vacio { background: transparent; border-color: transparent; cursor: default; }
+    .caldia.finde { background: #F8FAFC; }
+    .caldia.finde .cdn { color: #94A3B8; }
+    
+    /* Festivos Estilos con Prioridad */
+    .caldia.fn { background: #FEE2E2 !important; border-color: #FCA5A5 !important; }
+    .caldia.fn .cdn { color: #DC2626 !important; font-weight: 700; }
+    .caldia.fl { background: #D1FAE5 !important; border-color: #6EE7B7 !important; }
+    .caldia.fl .cdn { color: #065F46 !important; font-weight: 700; }
+    .caldia.fv { background: #FEF9C3 !important; border-color: #FDE047 !important; }
+    .caldia.fv .cdn { color: #854D0E !important; font-weight: 700; }
+    .caldia.ff { background: #FED7AA !important; border-color: #FB923C !important; }
+    .caldia.ff .cdn { color: #C2410C !important; font-weight: 700; }
+    .caldia.fnoc { background: #F3E8FF !important; border-color: #D8B4FE !important; }
+    .caldia.fnoc .cdn { color: #7E22CE !important; font-weight: 700; }
+    
+    .caldia.hoyc { border-color: transparent !important; background: transparent !important; }
+    .caldia.hoyc .cdn { color: #fff !important; font-weight: 800 !important; }
+    .cdn { font-size: 12px; font-weight: 500; color: #0F172A; }
+    .cdots { display: flex; gap: 2px; justify-content: center; margin-top: 2px; flex-wrap: wrap; }
+    .cdot { width: 3px; height: 3px; border-radius: 50%; }
+
+    /* LEYENDA */
+    .leyenda { display: flex; gap: 0; flex-wrap: wrap; padding: 10px 10px 4px; }
+    .li { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #475569; padding: 3px 6px; }
+    .lsq { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    /* AÑO */
+    .anav { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; }
+    .anum { font-size: 20px; font-weight: 800; color: #0F172A; }
+    .mmini { background: #fff; border: 1px solid #E2E8F0; border-radius: 13px; padding: 11px; margin: 0 10px 8px; }
+    .mmtit { font-size: 13px; font-weight: 700; color: #0F172A; margin-bottom: 7px; }
+    .sminis { display: flex; flex-wrap: wrap; gap: 5px; }
+    .smc { border-radius: 9px; padding: 5px 9px; min-width: 65px; border: 1.5px solid; cursor: pointer; }
+    .smc:active { opacity: .7; }
+    .smc.has-exc { border: 2px solid #7E22CE !important; }
+    .smn { font-size: 9px; color: #64748B; font-weight: 600; }
+    .smt { font-size: 12px; font-weight: 800; }
+    .smd { font-size: 9px; color: #94A3B8; margin-top: 1px; }
+
+    /* EVENTOS */
+    .evabtn { width: calc(100% - 28px); margin: 14px 14px 4px; padding: 13px; border-radius: 12px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; }
+    .evitem { display: flex; align-items: center; gap: 9px; background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 11px; margin: 0 14px 5px; }
+    .evinfo { flex: 1; }
+    .evtit { font-size: 13px; font-weight: 600; color: #0F172A; }
+    .evtags { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+    .tag { font-size: 10px; border-radius: 5px; padding: 2px 6px; font-weight: 600; }
+    .delbtn { background: none; border: none; font-size: 17px; cursor: pointer; color: #CBD5E1; padding: 3px; }
+    .empty { text-align: center; color: #94A3B8; padding: 44px 16px; }
+    .empty-i { font-size: 40px; }
+
+    /* CONFIG */
+    .cfgsec { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; margin: 10px 12px; padding: 14px; }
+    .cfgtit { font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 3px; }
+    .cfgsub { font-size: 11px; color: #64748B; margin-bottom: 12px; line-height: 1.5; }
+    .cfgrow { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F1F5F9; }
+    .cfgrow:last-child { border-bottom: none; }
+    .cfgrl { font-size: 12px; color: #334155; font-weight: 500; }
+    .cfgrv { font-size: 12px; font-weight: 700; }
+    .cfganc { border-radius: 11px; padding: 12px; margin-bottom: 12px; border: 1.5px solid; }
+    .cfgantit { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 5px; }
+    .cfganin { font-size: 14px; font-weight: 800; }
+    .cfgansu { font-size: 11px; margin-top: 2px; opacity: .7; }
+    .cambprog { background: #fff; border: 1px solid #E2E8F0; border-radius: 11px; padding: 11px; margin-bottom: 7px; display: flex; align-items: center; gap: 9px; border-left-width: 4px; }
+    .cpinfo { flex: 1; }
+    .cpfec { font-size: 12px; font-weight: 700; color: #0F172A; }
+    .cpturn { font-size: 11px; color: #64748B; margin-top: 2px; }
+    .btnP { width: 100%; padding: 12px; border-radius: 11px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; margin-top: 8px; }
+    .btnS { width: 100%; padding: 10px; border-radius: 11px; border: 1.5px solid #E2E8F0; font-size: 13px; font-weight: 600; cursor: pointer; color: #334155; background: #fff; margin-top: 7px; }
+
+    /* IMPORTAR TEXTAREA */
+    .import-area { width: 100%; height: 100px; font-family: monospace; font-size: 11px; padding: 8px; border: 1.5px solid #E2E8F0; border-radius: 9px; background: #F8FAFC; resize: none; margin-top: 8px; }
+
+    /* FESTIVOS CONFIG */
+    .fest-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #F1F5F9; }
+    .fest-item:last-child { border-bottom: none; }
+    .fest-color { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+    .fest-info { flex: 1; }
+    .fest-fecha { font-size: 12px; font-weight: 700; color: #0F172A; }
+    .fest-tipo { font-size: 10px; color: #64748B; margin-top: 1px; }
+
+    /* MODAL */
+    .moverlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+    .msheet { background: #fff; border-radius: 20px 20px 0 0; padding: 18px 18px max(26px, env(safe-area-inset-bottom)); width: 100%; max-width: 480px; animation: sUp .22s ease; max-height: 88vh; overflow-y: auto; }
+    @keyframes sUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+    .mhdl { width: 38px; height: 4px; background: #E2E8F0; border-radius: 2px; margin: 0 auto 14px; }
+    .mfecha { font-size: 15px; font-weight: 700; color: #0F172A; margin-bottom: 3px; }
+    .mturnot { display: flex; align-items: center; gap: 5px; margin-bottom: 12px; }
+    .mtl { font-size: 12px; font-weight: 600; }
+    
+    .mfest-badge { border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .evex { display: flex; align-items: center; gap: 7px; border-radius: 9px; padding: 7px 9px; margin-bottom: 5px; }
+    .evext { flex: 1; font-size: 12px; font-weight: 600; }
+    .finput { width: 100%; padding: 10px 11px; border-radius: 9px; border: 1.5px solid #E2E8F0; font-size: 13px; outline: none; background: #F8FAFC; font-family: inherit; margin-top: 8px; }
+    .finput:focus { border-color: #64748B; background: #fff; }
+    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+    .fsel { width: 100%; padding: 10px 11px; border-radius: 9px; border: 1.5px solid #E2E8F0; font-size: 13px; outline: none; background: #F8FAFC; font-family: inherit; appearance: none; }
+    .addbtn { width: 100%; margin-top: 10px; padding: 12px; border-radius: 11px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; }
+
+    /* TURNO SELECTOR */
+    .tsel { display: flex; gap: 5px; margin: 8px 0; }
+    .topt { flex: 1; border: 2px solid #E2E8F0; border-radius: 11px; padding: 9px 2px; text-align: center; cursor: pointer; background: #fff; transition: all .15s; }
+    .topt-em { font-size: 20px; }
+    .topt-lb { font-size: 10px; font-weight: 700; margin-top: 2px; }
+    .psel { display: flex; gap: 7px; margin: 8px 0; }
+    .popt { flex: 1; border: 2px solid #E2E8F0; border-radius: 11px; padding: 9px 3px; text-align: center; cursor: pointer; background: #fff; font-size: 12px; font-weight: 700; color: #334155; }
+    .flbl { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .5px; margin-top: 12px; display: block; }
+    .prevbox { background: #F0F9FF; border: 1px solid #7DD3FC; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 12px; color: #0369A1; line-height: 1.6; display: none; }
+    .infobox { background: #F0F9FF; border: 1px solid #BAE6FD; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #0369A1; line-height: 1.6; margin-bottom: 10px; }
+
+    /* FLEXIBLE SELECTOR SECTOR */
+    .flex-option-box { border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px; margin-top: 10px; background: #F8FAFC; }
+    .flex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+
+    /* TOAST */
+    .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #fff; border-radius: 10px; padding: 9px 16px; font-size: 12px; font-weight: 600; z-index: 200; opacity: 0; transition: opacity .28s; white-space: nowrap; pointer-events: none; }
+    .toast.on { opacity: 1; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header" id="hdr">
+    <div class="header-left">
+      <div class="sub">Turnos</div>
+      <div class="title">FUNOSA 2026+</div>
+    </div>
+    <div class="hbadge" id="hbadge"></div>
+  </div>
+  
+  <div class="content" id="content">
+    <div id="sin-js" style="padding:36px 22px;text-align:center;color:#334155">
+      <div style="font-size:44px">📱</div>
+      <div style="font-size:17px;font-weight:800;margin:12px 0 8px;color:#0F172A">Esta vista previa no puede ejecutar la app</div>
+      <div style="font-size:13px;line-height:1.7;color:#64748B">
+        <b>Mis Turnos FUNOSA</b> es una aplicación web: tiene que abrirse en un navegador (Safari o Chrome) desde un enlace web.<br><br>
+        Las vistas previas de WhatsApp, Archivos o el correo en iPhone solo enseñan una imagen de la página y no dejan usar los botones.
+      </div>
+    </div>
+  </div>
+
+  <div class="tabbar" id="tabbar"></div>
+</div>
+
+<!-- MODAL EVENTO -->
+<div class="moverlay" id="mev" style="display:none" onclick="closeMEv(event)">
+  <div class="msheet">
+    <div class="mhdl"></div>
+    <div class="mfecha" id="mev-fecha"></div>
+    <div class="mturnot" id="mev-turno"></div>
+    <div id="mev-festivo"></div>
+    <div id="mev-evs"></div>
+    <input class="finput" id="ev-tit" placeholder="Nombre del evento" oninput="updAddBtn()">
+    <div class="frow">
+      <select class="fsel" id="ev-tipo">
+        <option value="cole">🏫 Cole</option>
+        <option value="extra">⚽ Extraescolar</option>
+        <option value="vac">🏖️ Vacaciones</option>
+        <option value="med">🏥 Médico</option>
+        <option value="otro">📌 Otro</option>
+      </select>
+      <input class="finput" id="ev-hora" type="time" style="margin-top:0">
+    </div>
+    <button class="addbtn" id="addbtn" onclick="addEv()" style="opacity:.35">Añadir evento</button>
+  </div>
+</div>
+
+<!-- MODAL CAMBIO/AJUSTE TURNO COMPLETO -->
+<div class="moverlay" id="mcfg" style="display:none" onclick="closeMCfg(event)">
+  <div class="msheet">
+    <div class="mhdl"></div>
+    <div style="font-size:15px;font-weight:800;color:#0F172A;margin-bottom:3px" id="mcfg-title">Modificar Semana</div>
+    <div style="font-size:12px;color:#64748B;margin-bottom:14px" id="mcfg-sub">Elige entre forzar un turno solo para esta semana, o iniciar un nuevo ciclo rotativo general.</div>
+    
+    <!-- OPCIÓN A: EXCEPCIÓN MANUAL SEMANAL -->
+    <div class="flex-option-box" style="border-color: #D8B4FE;">
+      <div style="font-size: 11px; font-weight: 800; color: #7E22CE; text-transform: uppercase;">Opción 1: Turno Fijo Solo Esta Semana</div>
+      <div style="font-size: 11px; color: #6B7280; margin-top: 2px;">Cambia excepcionalmente esta semana. Las siguientes seguirán el ciclo rotativo original.</div>
+      <div class="flex-grid">
+        <button class="topt" onclick="saveExcepcion('M')" id="exc-M"><div class="topt-em">🌅</div><div class="topt-lb" style="color:#0369A1">Mañana</div></button>
+        <button class="topt" onclick="saveExcepcion('T')" id="exc-T"><div class="topt-em">🌆</div><div class="topt-lb" style="color:#C2410C">Tarde</div></button>
+        <button class="topt" onclick="saveExcepcion('N')" id="exc-N"><div class="topt-em">🌙</div><div class="topt-lb" style="color:#4338CA">Noche</div></button>
+        <button class="topt" onclick="saveExcepcion('L')" id="exc-L"><div class="topt-em">🏡</div><div class="topt-lb" style="color:#334155">Libre</div></button>
+      </div>
+      <button class="btnS" style="margin-top:8px; border-color:#D8B4FE; color:#7E22CE;" onclick="borrarExcepcion()" id="exc-btn-del">Restablecer rotación original en esta semana</button>
+    </div>
+
+    <!-- OPCIÓN B: AJUSTE DE CICLO CONTINUO (ANCLAJE) -->
+    <div class="flex-option-box" style="margin-top:14px;">
+      <div style="font-size: 11px; font-weight: 800; color: #1E293B; text-transform: uppercase;">Opción 2: Nueva Rotación Cíclica Desde Aquí</div>
+      <div style="font-size: 11px; color: #6B7280; margin-top: 2px;">Modifica el ciclo continuo (Mañanas/Tardes/Noches de 2 semanas) hacia el futuro.</div>
+      
+      <label class="flbl">📅 Fecha de inicio</label>
+      <input class="finput" id="cfg-fecha" type="date" oninput="updCfgPrev()">
+      
+      <label class="flbl">🔄 Nuevo turno base</label>
+      <div class="tsel" id="tsel">
+        <div class="topt" onclick="selT('T')" id="to-T"><div class="topt-em">🌆</div><div class="topt-lb" style="color:#C2410C">Tarde</div></div>
+        <div class="topt" onclick="selT('M')" id="to-M"><div class="topt-em">🌅</div><div class="topt-lb" style="color:#0369A1">Mañana</div></div>
+        <div class="topt" onclick="selT('N')" id="to-N"><div class="topt-em">🌙</div><div class="topt-lb" style="color:#4338CA">Noche</div></div>
+      </div>
+      
+      <label class="flbl">📍 Posición inicial en el bloque</label>
+      <div class="psel">
+        <div class="popt" onclick="selP(1)" id="po-1">1ª semana</div>
+        <div class="popt" onclick="selP(2)" id="po-2">2ª semana</div>
+      </div>
+      
+      <div class="prevbox" id="cfgprev"></div>
+      <button class="btnP" id="cfgsave" onclick="saveCambio()" style="opacity:.35; background:#6366F1;">Guardar Ciclo Nuevo</button>
+    </div>
+
+    <button class="btnS" style="margin-top:12px;" onclick="closeMCfgBtn()">Cancelar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Contenido inicial del archivo (lo que se ve si se abre sin JavaScript); se usa al descargar copias limpias
+const CONTENIDO_INICIAL = document.getElementById('content').innerHTML;
+
+// ════════════════════════════════════════════════════════════════
+// MOTOR DE TURNOS Y PALETAS DE COLOR
+// ════════════════════════════════════════════════════════════════
+const CICLO = ['T', 'T', 'M', 'M', 'N', 'N'];
+const T_INFO = {
+  T: { n: 'Tarde', e: '🌆', c: '#F97316', bg: '#FFF7ED', br: '#FDBA74', dk: '#C2410C' },
+  M: { n: 'Mañana', e: '🌅', c: '#0EA5E9', bg: '#F0F9FF', br: '#7DD3FC', dk: '#0369A1' },
+  N: { n: 'Noche', e: '🌙', c: '#6366F1', bg: '#EEF2FF', br: '#A5B4FC', dk: '#4338CA' },
+  L: { n: 'Descanso/Libre', e: '🏡', c: '#64748B', bg: '#F1F5F9', br: '#CBD5E1', dk: '#334155' }
+};
+
+const TIPO_EV = {
+  cole: { bg: '#DBEAFE', tx: '#1D4ED8', lb: '🏫 Cole' },
+  extra: { bg: '#D1FAE5', tx: '#065F46', lb: '⚽ Extraescolar' },
+  vac: { bg: '#FEF3C7', tx: '#92400E', lb: '🏖️ Vacaciones' },
+  med: { bg: '#FCE7F3', tx: '#9D174D', lb: '🏥 Médico' },
+  otro: { bg: '#F3F4F6', tx: '#374151', lb: '📌 Otro' }
+};
+
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const DC = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const ANCLAJE_BASE = { y: 2026, w: 2, t: 'T', p: 1 };
+
+// ════════════════════════════════════════════════════════════════
+// CONFIGURACIÓN DE FESTIVOS REVISADA Y CORREGIDA (FUNOSA 2026)
+// fn = Festivo Nacional (Rojo)
+// fl = Festivo Local (Verde)
+// fv = Vacaciones (Amarillo)
+// ff = Festivo FUNOSA con compensación (Naranja)
+// fnoc = Jornadas nocturnas trasladadas (Morado)
+// ════════════════════════════════════════════════════════════════
+const BASE_FESTIVOS_2026 = {
+  '2026-01-01': 'fn', '2026-01-02': 'fv', '2026-01-03': 'fv', '2026-01-04': 'fv', '2026-01-05': 'fv', '2026-01-06': 'fn',
+  '2026-03-19': 'fn', '2026-03-29': 'fnoc',
+  '2026-04-02': 'fnoc',
+  '2026-04-03': 'fn', '2026-04-06': 'fn', '2026-04-07': 'fl', // <-- Festivo Local (Verde)
+  '2026-05-01': 'fn',
+  '2026-06-22': 'ff', '2026-06-23': 'ff', '2026-06-24': 'fn',
+  '2026-08-03': 'fv', '2026-08-04': 'fv', '2026-08-05': 'fv', '2026-08-06': 'fv', '2026-08-07': 'fv', '2026-08-08': 'fv', '2026-08-09': 'fv', '2026-08-10': 'fv', '2026-08-11': 'fv', '2026-08-12': 'fv', '2026-08-13': 'fv', '2026-08-14': 'fv', '2026-08-15': 'fn', '2026-08-16': 'fv', '2026-08-17': 'fv', '2026-08-18': 'fv', '2026-08-19': 'fv', '2026-08-20': 'fv', '2026-08-21': 'fv', '2026-08-22': 'fv', '2026-08-23': 'fv',
+  '2026-08-24': 'fl', // <-- Festivo Local (Verde)
+  '2026-09-11': 'fn',
+  '2026-10-12': 'fn',
+  '2026-11-01': 'fn',
+  '2026-12-07': 'ff', '2026-12-08': 'fn',
+  '2026-12-23': 'fv', '2026-12-24': 'ff', '2026-12-25': 'fn', '2026-12-26': 'fn', '2026-12-27': 'fv', '2026-12-28': 'fv', '2026-12-29': 'fv', '2026-12-30': 'fv', '2026-12-31': 'ff'
+};
+
+// ════════════════════════════════════════════════════════════════
+// CALENDARIO LABORAL FUNOSA 2027 (PDF oficial "def") — copiado casilla a casilla
+// fn = Nacional/Autonómico (Rojo) · fl = Local (Verde) · fv = Vacaciones (Amarillo)
+// ff = Festivo FUNOSA compensado (Naranja) · fnoc = Jornada T.Noche trasladada (Morado)
+// ════════════════════════════════════════════════════════════════
+const BASE_FESTIVOS_2027 = {
+  // Navidad: 1 y 6 festivos; 2-5 vacaciones (continúa el periodo de diciembre 2026)
+  '2027-01-01': 'fn', '2027-01-02': 'fv', '2027-01-03': 'fv', '2027-01-04': 'fv', '2027-01-05': 'fv', '2027-01-06': 'fn',
+  // Semana Santa: 21 y 25 = jornada T.Noche del 25/marzo que se avanza al 21/marzo (morado)
+  '2027-03-21': 'fnoc', '2027-03-25': 'fnoc', '2027-03-26': 'fn', '2027-03-29': 'fn', '2027-03-30': 'fl',
+  '2027-05-01': 'fn',
+  '2027-06-23': 'ff', '2027-06-24': 'fn', '2027-06-25': 'ff',
+  // Vacaciones colectivas del 2 al 22; el 30 es festivo local (verde)
+  '2027-08-02': 'fv', '2027-08-03': 'fv', '2027-08-04': 'fv', '2027-08-05': 'fv', '2027-08-06': 'fv', '2027-08-07': 'fv', '2027-08-08': 'fv', '2027-08-09': 'fv', '2027-08-10': 'fv', '2027-08-11': 'fv', '2027-08-12': 'fv', '2027-08-13': 'fv', '2027-08-14': 'fv', '2027-08-15': 'fv', '2027-08-16': 'fv', '2027-08-17': 'fv', '2027-08-18': 'fv', '2027-08-19': 'fv', '2027-08-20': 'fv', '2027-08-21': 'fv', '2027-08-22': 'fv', '2027-08-30': 'fl',
+  '2027-09-11': 'fn',
+  '2027-10-11': 'ff', '2027-10-12': 'fn',
+  '2027-11-01': 'fn',
+  // Navidad: 24 compensado FUNOSA; 27 a 31 vacaciones
+  '2027-12-06': 'fn', '2027-12-08': 'fn', '2027-12-24': 'ff', '2027-12-25': 'fn', '2027-12-26': 'fn', '2027-12-27': 'fv', '2027-12-28': 'fv', '2027-12-29': 'fv', '2027-12-30': 'fv', '2027-12-31': 'fv'
+};
+
+// Calendarios oficiales incluidos en la app (al añadir un año nuevo se suma aquí)
+const BASE_FESTIVOS = Object.assign({}, BASE_FESTIVOS_2026, BASE_FESTIVOS_2027);
+
+const FEST_INFO = {
+  fn: { bg: '#FEE2E2', br: '#FCA5A5', tx: '#DC2626', lb: 'Festivo Nacional/Autonómico', sq: '#EF4444' },
+  fl: { bg: '#D1FAE5', br: '#6EE7B7', tx: '#065F46', lb: 'Festivo Local', sq: '#10B981' },
+  fv: { bg: '#FEF9C3', br: '#FDE047', tx: '#854D0E', lb: 'Vacaciones Colectivas', sq: '#EAB308' },
+  ff: { bg: '#FED7AA', br: '#FB923C', tx: '#C2410C', lb: 'Convenio FUNOSA (Compensado)', sq: '#F97316' },
+  fnoc: { bg: '#F3E8FF', br: '#D8B4FE', tx: '#7E22CE', lb: 'Traslado Especial Noche', sq: '#A855F7' }
+};
+
+// ════════════════════════════════════════════════════════════════
+// PERSISTENCIA DE DATOS
+// ════════════════════════════════════════════════════════════════
+let eventos = {}, cambios = [], excepciones = {};
+let festivosPersonalizados = {};
+
+try { eventos = JSON.parse(localStorage.getItem('f-ev') || '{}'); } catch {}
+try { cambios = JSON.parse(localStorage.getItem('f-cb') || '[]'); } catch {}
+try { excepciones = JSON.parse(localStorage.getItem('f-exc') || '{}'); } catch {}
+try { festivosPersonalizados = JSON.parse(localStorage.getItem('f-fest') || '{}'); } catch {}
+
+const saveEv = () => { try { localStorage.setItem('f-ev', JSON.stringify(eventos)); } catch {} };
+const saveCb = () => { try { localStorage.setItem('f-cb', JSON.stringify(cambios)); } catch {} };
+const saveExc = () => { try { localStorage.setItem('f-exc', JSON.stringify(excepciones)); } catch {} };
+const saveFest = () => { try { localStorage.setItem('f-fest', JSON.stringify(festivosPersonalizados)); } catch {} };
+
+function getFestivo(fechaKey) {
+  if (festivosPersonalizados[fechaKey]) return festivosPersonalizados[fechaKey];
+  return BASE_FESTIVOS[fechaKey] || null;
+}
+
+function getFestivosDelAño(year) {
+  const result = {};
+  Object.keys(BASE_FESTIVOS).forEach(k => {
+    if (k.startsWith(year + '-')) result[k] = BASE_FESTIVOS[k];
+  });
+  Object.keys(festivosPersonalizados).forEach(k => {
+    if (k.startsWith(year + '-')) result[k] = festivosPersonalizados[k];
+  });
+  return result;
+}
+
+// ════════════════════════════════════════════════════════════════
+// ISO WEEKS UTILS
+// ════════════════════════════════════════════════════════════════
+function isoW(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const ys = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return { w: Math.ceil(((d - ys) / 86400000 + 1) / 7), y: d.getUTCFullYear() };
+}
+function wiy(y) { return isoW(new Date(y, 11, 28)).w; }
+function monOfW(w, y) {
+  const d = new Date(Date.UTC(y, 0, 1 + (w - 1) * 7));
+  const dw = d.getUTCDay();
+  d.setUTCDate(d.getUTCDate() - (dw === 0 ? 6 : dw - 1));
+  return d;
+}
+function wDays(w, y) {
+  const m = monOfW(w, y);
+  return Array.from({ length: 7 }, (_, i) => { const d = new Date(m); d.setUTCDate(m.getUTCDate() + i); return d; });
+}
+function fmt(d) { return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }); }
+function dk(d) { return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10); }
+function linW(y, w) { let t = 0; for (let i = 2000; i < y; i++) t += wiy(i); return t + w; }
+
+// ════════════════════════════════════════════════════════════════
+// CÁLCULO DE TURNO CON EXCEPCIONES MANUALES SEMANALES
+// ════════════════════════════════════════════════════════════════
+function getTurno(y, w) {
+  const excKey = `${y}-${w}`;
+  if (excepciones[excKey]) {
+    const tCode = excepciones[excKey];
+    return { l: tCode, p: 1, i: T_INFO[tCode], override: true };
+  }
+
+  const todos = [
+    { ...ANCLAJE_BASE, lw: linW(ANCLAJE_BASE.y, ANCLAJE_BASE.w) },
+    ...cambios.map(c => ({ ...c, lw: linW(c.y, c.w) }))
+  ].sort((a, b) => a.lw - b.lw);
+  
+  const lwT = linW(y, w);
+  let anc = todos[0];
+  for (const a of todos) { if (a.lw <= lwT) anc = a; else break; }
+  
+  const off = lwT - anc.lw;
+  const si = { T: { 1: 0, 2: 1 }, M: { 1: 2, 2: 3 }, N: { 1: 4, 2: 5 } }[anc.t][anc.p];
+  const idx = ((si + off) % 6 + 6) % 6;
+  const l = CICLO[idx];
+  
+  return { l, p: (idx % 2) + 1, i: T_INFO[l], override: false };
+}
+
+// ════════════════════════════════════════════════════════════════
+// RENDERIZADO PRINCIPAL
+// ════════════════════════════════════════════════════════════════
+let vista = 'hoy', mvista = new Date().getMonth(), avista = new Date().getFullYear(), atotal = new Date().getFullYear();
+let mevFecha = null, cfgT = null, cfgP = null, cfgExcY = null, cfgExcW = null;
+const HOY = new Date(), HOY_K = dk(HOY);
+const { w: SW, y: SY } = isoW(HOY);
+
+const TABS = [
+  { id: 'hoy', lb: 'Hoy', ic: '📍' },
+  { id: 'mes', lb: 'Mes', ic: '📅' },
+  { id: 'año', lb: 'Año', ic: '📆' },
+  { id: 'eventos', lb: 'Eventos', ic: '🗂️' },
+  { id: 'config', lb: 'Turnos', ic: '⚙️' }
+];
+
+function rTabbar() {
+  const t = getTurno(SY, SW);
+  document.getElementById('tabbar').innerHTML = TABS.map(tab => `
+    <button class="tb${vista === tab.id ? ' on' : ''}" onclick="sv('${tab.id}')"
+      style="${vista === tab.id ? '--ac:' + t.i.c : ''}">
+      <span class="tb-icon">${tab.ic}</span>${tab.lb}
+      ${vista === tab.id ? `<span class="tb-dot" style="background:${t.i.c}"></span>` : ''}
+    </button>`).join('');
+}
+
+function rHeader() {
+  const t = getTurno(SY, SW);
+  const b = document.getElementById('hbadge');
+  b.style.background = t.i.bg; b.style.border = `1px solid ${t.i.br}`; b.style.color = t.i.dk;
+  b.innerHTML = `<span>${t.i.e}</span>Sem.${SW}`;
+}
+
+function sv(v) { vista = v; render(); }
+
+function render() {
+  rHeader(); rTabbar();
+  const c = document.getElementById('content');
+  if (vista === 'hoy') c.innerHTML = rHoy();
+  else if (vista === 'mes') c.innerHTML = rMes();
+  else if (vista === 'año') c.innerHTML = rAño();
+  else if (vista === 'eventos') c.innerHTML = rEvs();
+  else c.innerHTML = rCfg();
+}
+
+// ════════════════════════════════════════════════════════════════
+// VISTA: HOY
+// ════════════════════════════════════════════════════════════════
+function rHoy() {
+  const t = getTurno(SY, SW);
+  const dias = wDays(SW, SY);
+  const prox = []; let prev = t.l, ww = SW, yy = SY, sf = 0;
+  
+  while (prox.length < 3 && sf < 200) {
+    sf++; ww++; if (ww > wiy(yy)) { yy++; ww = 1; }
+    const c2 = getTurno(yy, ww);
+    if (c2.l !== prev) {
+      prox.push({ w: ww, y: yy, ...c2 });
+      prev = c2.l;
+    }
+  }
+  
+  const fhoy = getFestivo(HOY_K);
+  return `
+  <div class="hcard" style="background:linear-gradient(135deg,${t.i.c},${t.i.dk});box-shadow:0 6px 28px ${t.i.c}50">
+    <div class="hcard-lbl">Turno esta semana</div>
+    <div class="hcard-main">
+      <span class="hcard-emoji">${t.i.e}</span>
+      <div>
+        <div class="hcard-nombre">${t.i.n}</div>
+        <div class="hcard-sub">${t.override ? '⚠️ Forzado Manual' : `Sem. ${SW} · ${t.p}ª de la rotación`}</div>
+      </div>
+    </div>
+    <div class="hcard-dates">${fmt(dias[0])} – ${fmt(dias[6])} de ${SY}${fhoy ? ` · <b>${FEST_INFO[fhoy].lb}</b>` : ''}</div>
+  </div>
+
+  <div class="sgrid">
+    ${dias.map((d, i) => {
+      const key = dk(d), esH = key === HOY_K;
+      const evs = eventos[key] || [];
+      const ff = getFestivo(key);
+      return `<div class="dcel${esH ? ' hoy' : ''}${ff && !esH ? ' fest' : ''}"
+        style="${esH ? 'background:' + t.i.c + ';border-color:' + t.i.c + ';box-shadow:0 3px 10px ' + t.i.c + '44' : ''}"
+        onclick="openMEv('${key}')">
+        <div class="dcel-dow" style="${esH ? 'color:rgba(255,255,255,.8)' : ff ? 'color:' + FEST_INFO[ff].tx : ''}">${DC[i]}</div>
+        <div class="dcel-num" style="${esH ? 'color:#fff' : ff ? 'color:' + FEST_INFO[ff].tx : ''}">${d.getUTCDate()}</div>
+        ${ff && !esH ? `<div class="dcel-fdot" style="background:${FEST_INFO[ff].sq}"></div>` : ''}
+        ${evs.length && !ff ? `<div class="dcel-dot" style="background:${esH ? '#fff' : t.i.c}"></div>` : ''}
+      </div>`;
+    }).join('')}
+  </div>
+
+  <div class="slbl">Próximos cambios de turno</div>
+  ${prox.map(c => {
+    const ds = wDays(c.w, c.y);
+    return `<div class="ccard" style="background:${c.i.bg};border-color:${c.i.br}">
+      <span class="cemoji">${c.i.e}</span>
+      <div class="cinfo">
+        <div class="cnombre" style="color:${c.i.dk}">${c.i.n}</div>
+        <div class="csub">Sem. ${c.w} · ${fmt(ds[0])} – ${fmt(ds[6])} · ${c.y}</div>
+      </div>
+      <div class="cbadge" style="color:${c.i.dk};background:${c.i.br}55">${c.override ? 'Fijo' : `${c.p}ª sem.`}</div>
+    </div>`;
+  }).join('')}`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// VISTA: CALENDARIO MENSUAL
+// ════════════════════════════════════════════════════════════════
+function rMes() {
+  const a = avista, m = mvista;
+  const p1 = new Date(a, m, 1), ult = new Date(a, m + 1, 0).getDate();
+  const sdow = (p1.getDay() + 6) % 7;
+  const tot = Math.ceil((sdow + ult) / 7) * 7;
+  const celdas = Array.from({ length: tot }, (_, i) => { const d = i - sdow + 1; return (d < 1 || d > ult) ? null : new Date(a, m, d); });
+  const sems = new Set(); const filas = [];
+  
+  for (let r = 0; r < tot / 7; r++) {
+    const fila = celdas.slice(r * 7, r * 7 + 7);
+    const prim = fila.find(Boolean); let ts = null;
+    if (prim) {
+      const { w, y } = isoW(prim); const k = `${y}-${w}`;
+      if (!sems.has(k)) {
+        sems.add(k);
+        ts = { ...getTurno(y, w), w, y };
+      }
+    }
+    filas.push({ dias: fila, ts });
+  }
+  
+  return `
+  <div class="mnav">
+    <button class="nbtn" onclick="pMes()">‹</button>
+    <div><div class="mnom">${MESES[m]}</div><div class="mano">${a}</div></div>
+    <button class="nbtn" onclick="nMes()">›</button>
+  </div>
+  <div class="calgrid">
+    <div class="cahdr" style="font-size:8px">SEM</div>
+    ${DC.map(d => `<div class="cahdr">${d}</div>`).join('')}
+    ${filas.map(f => {
+      const ts = f.ts;
+      const tieneExc = ts ? !!excepciones[`${ts.y}-${ts.w}`] : false;
+      return `
+      <div class="sembdg${tieneExc ? ' has-exc' : ''}" style="${ts ? 'background:' + ts.i.bg + ';border-color:' + (tieneExc ? '#7E22CE' : ts.i.br) : ''}"
+        onclick="${ts ? `openMCfgSem(${ts.y},${ts.w})` : ''}">
+        ${ts ? `<span class="se" title="${ts.i.n}">${ts.i.e}</span><span class="sp" style="color:${ts.i.dk}">${ts.override ? 'FIJO' : ts.p + 'ª'}</span>` : ''}
+      </div>
+      ${f.dias.map((d, ci) => {
+        if (!d) return `<div class="caldia vacio"></div>`;
+        const key = dk(d), esH = key === HOY_K;
+        const { w, y } = isoW(d); const td = getTurno(y, w);
+        const fi = ci >= 5; const ff = getFestivo(key);
+        let cls = 'caldia';
+        if (ff) cls += ' ' + ff;
+        else if (fi) cls += ' finde';
+        if (esH) cls += ' hoyc';
+        
+        return `<div class="${cls}"
+          style="${esH ? 'background:' + td.i.c + '!important;border-color:' + td.i.c + '!important;box-shadow:0 2px 8px ' + td.i.c + '44' : ''}"
+          onclick="openMEv('${key}')">
+          <div class="cdn" style="${esH ? 'color:#fff!important;font-weight:800!important' : ''}">${d.getDate()}</div>
+          ${(eventos[key] || []).length ? `<div class="cdots"><div class="cdot" style="background:${esH ? '#fff' : td.i.c}"></div></div>` : ''}
+        </div>`;
+      }).join('')}`;
+    }).join('')}
+  </div>
+  <div class="leyenda">
+    ${Object.entries(T_INFO).map(([k, v]) => `<div class="li"><span>${v.e}</span>${v.n}</div>`).join('')}
+  </div>
+  <div class="leyenda" style="padding-top:0">
+    ${Object.entries(FEST_INFO).map(([k, v]) => `<div class="li"><div class="lsq" style="background:${v.sq}"></div>${v.lb}</div>`).join('')}
+  </div>
+  <div style="padding:4px 14px 8px;font-size:10px;color:#94A3B8;text-align:center;">
+    💡 <b>Toca "SEM"</b> para forzar turnos libres/especiales de esa semana.
+  </div>`;
+}
+
+window.pMes = () => { if (mvista === 0) { mvista = 11; avista--; } else mvista--; render(); };
+window.nMes = () => { if (mvista === 11) { mvista = 0; avista++; } else mvista++; render(); };
+
+// ════════════════════════════════════════════════════════════════
+// VISTA: VISTA ANUAL MINI
+// ════════════════════════════════════════════════════════════════
+function rAño() {
+  let h = `<div class="anav">
+    <button class="nbtn" onclick="pAño()">‹</button>
+    <div class="anum">${atotal}</div>
+    <button class="nbtn" onclick="nAño()">›</button>
+  </div>`;
+  
+  for (let m = 0; m < 12; m++) {
+    const p1 = new Date(atotal, m, 1), ult = new Date(atotal, m + 1, 0);
+    const sm = new Map();
+    for (let d = new Date(p1); d <= ult; d.setDate(d.getDate() + 1)) {
+      const { w, y } = isoW(new Date(d)); const k = `${y}-${w}`;
+      if (!sm.has(k)) sm.set(k, { w, y, ...getTurno(y, w) });
+    }
+    
+    h += `<div class="mmini">
+      <div class="mmtit">${MESES[m]}</div>
+      <div class="sminis">
+        ${[...sm.values()].map(s => {
+          const ds = wDays(s.w, s.y);
+          const tieneExc = !!excepciones[`${s.y}-${s.w}`];
+          return `<div class="smc${tieneExc ? ' has-exc' : ''}" style="background:${s.i.bg};border-color:${tieneExc ? '#7E22CE' : s.i.br}"
+            onclick="openMCfgSem(${s.y},${s.w})">
+            <div class="smn">Sem. ${s.w}</div>
+            <div class="smt" style="color:${s.i.dk}">${s.i.e} ${s.override ? 'FIJO' : s.i.n}</div>
+            <div class="smd">${fmt(ds[0])}–${fmt(ds[6])}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  return h;
+}
+
+window.pAño = () => { atotal--; render(); };
+window.nAño = () => { atotal++; render(); };
+
+// ════════════════════════════════════════════════════════════════
+// VISTA: GESTIÓN DE EVENTOS
+// ════════════════════════════════════════════════════════════════
+function rEvs() {
+  const t = getTurno(SY, SW);
+  const todas = Object.entries(eventos).flatMap(([f, evs]) => evs.map(e => ({ ...e, f }))).sort((a, b) => a.f.localeCompare(b.f));
+  const fut = todas.filter(e => e.f >= HOY_K);
+  const pas = todas.filter(e => e.f < HOY_K);
+  
+  const rl = (lista, tit) => {
+    if (!lista.length) return '';
+    return `<div class="slbl">${tit}</div>` + lista.map(e => {
+      const d = new Date(e.f + 'T12:00:00');
+      const { w, y } = isoW(d); const td = getTurno(y, w);
+      const tc = TIPO_EV[e.tipo] || TIPO_EV.otro;
+      const ff = getFestivo(e.f);
+      
+      return `<div class="evitem">
+        <div class="evinfo">
+          <div class="evtit">${e.titulo}</div>
+          <div class="evtags">
+            <span class="tag" style="background:${tc.bg};color:${tc.tx}">${tc.lb}</span>
+            <span class="tag" style="background:${td.i.bg};color:${td.i.dk}">${td.i.e} ${td.i.n}</span>
+            ${ff ? `<span class="tag" style="background:${FEST_INFO[ff].bg};color:${FEST_INFO[ff].tx}">${FEST_INFO[ff].lb}</span>` : ''}
+            <span class="tag" style="background:#F1F5F9;color:#64748B">${d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}${e.hora ? ' · ' + e.hora : ''}</span>
+          </div>
+        </div>
+        <button class="delbtn" onclick="delEv('${e.f}',${e.id})">✕</button>
+      </div>`;
+    }).join('');
+  };
+  
+  return `
+  <button class="evabtn" style="background:${t.i.c}" onclick="openMEv('${HOY_K}')">+ Añadir evento</button>
+  ${rl(fut, 'Próximos')}
+  ${rl(pas, 'Pasados')}
+  ${!todas.length ? `<div class="empty"><div class="empty-i">📅</div><div style="margin-top:8px;font-size:13px">Sin eventos todavía</div><div style="font-size:11px;margin-top:4px">Toca cualquier día en el calendario</div></div>` : ''}`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// VISTA: CONFIGURACIÓN Y COMPATIBILIDAD DE TURNOS
+// ════════════════════════════════════════════════════════════════
+function rCfg() {
+  const t = getTurno(SY, SW);
+  const ds = wDays(SW, SY);
+  const todos = [{ ...ANCLAJE_BASE, lw: linW(ANCLAJE_BASE.y, ANCLAJE_BASE.w) }, ...cambios.map(c => ({ ...c, lw: linW(c.y, c.w) }))].sort((a, b) => a.lw - b.lw);
+  
+  const lwH = linW(SY, SW);
+  let av = todos[0]; for (const a of todos) { if (a.lw <= lwH) av = a; else break; }
+  const festivosActivos = getFestivosDelAño(avista);
+  const excsActivas = Object.keys(excepciones).length;
+  
+  return `
+  <div style="padding:14px 14px 4px">
+    <div style="font-size:17px;font-weight:800;color:#0F172A;margin-bottom:2px">Configuración y Turnos</div>
+    <div style="font-size:12px;color:#64748B">Controla tu rotación continua y excepciones semanales.</div>
+  </div>
+
+  ${location.protocol === 'file:' ? `<div class="cfgsec">
+    <div class="cfgtit">📥 Guardar Aplicación Offline</div>
+    <div class="cfgsub">Descarga esta app como archivo .html para usarla desde el móvil sin conexión a internet y mantener la conciliación en el bolsillo.</div>
+    <button class="btnP" style="background:#3B82F6" onclick="descargarApp()">⬇️ Descargar archivo HTML</button>
+  </div>` : ''}
+
+  <div class="cfgsec">
+    <div class="cfgtit">📍 Situación actual</div>
+    <div class="cfgsub">Semana en curso y estado del calendario</div>
+    <div class="cfganc" style="background:${t.i.bg};border-color:${t.i.br}">
+      <div class="cfgantit" style="color:${t.i.dk}">Turno activo · Sem. ${SW}/${SY}</div>
+      <div class="cfganin" style="color:${t.i.dk}">${t.i.e} ${t.i.n}</div>
+      <div class="cfgansu" style="color:${t.i.dk}">${t.override ? '⚠️ Forzado Manual de Conciliación' : `${t.p}ª de la rotación · ${fmt(ds[0])} – ${fmt(ds[6])}`}</div>
+    </div>
+    <div class="cfgrow"><span class="cfgrl">Anclaje de ciclo base</span><span class="cfgrv" style="color:${T_INFO[av.t].dk}">${T_INFO[av.t].e} Sem.${av.w}/${av.y}</span></div>
+    <div class="cfgrow"><span class="cfgrl">Modificaciones semanales fijas</span><span class="cfgrv" style="color:#7E22CE">${excsActivas} activas</span></div>
+  </div>
+
+  <div class="cfgsec">
+    <div class="cfgtit">📋 Excepciones Manuales Activas</div>
+    <div class="cfgsub">Semanas modificadas a mano de forma individual (saltándose el ciclo por conciliación).</div>
+    ${excsActivas === 0 ? `<div style="text-align:center;color:#94A3B8;padding:12px 0;font-size:12px">No hay excepciones semanales guardadas.</div>` : ''}
+    ${Object.entries(excepciones).sort().map(([key, value]) => {
+      const [ey, ew] = key.split('-').map(Number);
+      const dsExc = wDays(ew, ey);
+      const ti = T_INFO[value];
+      return `<div class="cambprog" style="border-left-color:${ti.c};">
+        <span style="font-size:20px">${ti.e}</span>
+        <div class="cpinfo">
+          <div class="cpfec">Sem. ${ew}/${ey} → Fijo: ${ti.n}</div>
+          <div class="cpturn">${fmt(dsExc[0])}–${fmt(dsExc[6])}</div>
+        </div>
+        <button class="delbtn" style="font-size:19px; color:#EF4444;" onclick="borrarExcepcionDirecta('${key}')">✕</button>
+      </div>`;
+    }).join('')}
+  </div>
+
+  <div class="cfgsec">
+    <div class="cfgtit">📋 Ciclos Cíclicos Guardados</div>
+    <div class="cfgsub">Ajustes generales de la rueda (Mañana - Tarde - Noche) desde una fecha concreta.</div>
+    ${!cambios.length ? `<div style="text-align:center;color:#94A3B8;padding:12px 0;font-size:12px">Ciclo original FUNOSA activo sin alteraciones.</div>` : ''}
+    ${cambios.sort((a, b) => linW(a.y, a.w) - linW(b.y, b.w)).map((c, i) => {
+      const ds2 = wDays(c.w, c.y); const ti = T_INFO[c.t];
+      return `<div class="cambprog" style="border-left-color:${ti.c}">
+        <span style="font-size:22px">${ti.e}</span>
+        <div class="cpinfo">
+          <div class="cpfec">Rotación: ${ti.n} · ${c.p}ª sem.</div>
+          <div class="cpturn">Desde sem. ${c.w}/${c.y} (${fmt(ds2[0])}–${fmt(ds2[6])})</div>
+        </div>
+        <button class="delbtn" style="font-size:19px" onclick="delCambio(${i})">✕</button>
+      </div>`;
+    }).join('')}
+    ${cambios.length || excsActivas ? `<button class="btnS" onclick="delAllCambios()">🔄 Restaurar Todo al Ciclo Original</button>` : ''}
+  </div>
+
+  <div class="cfgsec">
+    <div class="cfgtit">📅 Importar Calendario Laboral (2027+)</div>
+    <div class="cfgsub">Introduce nuevos festivos del convenio en formato JSON: <code>{"AAAA-MM-DD":"tipo"}</code> (tipos: fn, fl, fv, ff, fnoc)</div>
+    <textarea class="import-area" id="import-json" placeholder='Ejemplo:
+{
+  "2027-01-01": "fn",
+  "2027-08-24": "ff"
+}'></textarea>
+    <button class="btnP" style="background:#10B981" onclick="importarFestivos()">Guardar Festivos del Año</button>
+  </div>
+
+  <div class="cfgsec">
+    <div class="cfgtit">📅 Festivos Activos (${avista})</div>
+    <div class="cfgsub">Calendario laboral oficial visible actualmente en el sistema</div>
+    <div class="leyenda" style="padding:0 0 10px;gap:8px">
+      ${Object.entries(FEST_INFO).map(([k, v]) => `<div class="li"><div class="lsq" style="background:${v.sq}"></div>${v.lb}</div>`).join('')}
+    </div>
+    ${!Object.keys(festivosActivos).length ? `<div style="text-align:center;color:#94A3B8;padding:16px 0;font-size:12px">No hay festivos para el año ${avista}. Puedes importarlos arriba.</div>` : ''}
+    ${Object.entries(festivosActivos).sort().map(([fecha, tipo]) => {
+      const d = new Date(fecha + 'T12:00:00');
+      const fi = FEST_INFO[tipo];
+      return `<div class="fest-item">
+        <div class="fest-color" style="background:${fi.sq}"></div>
+        <div class="fest-info">
+          <div class="fest-fecha">${d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'long' })}</div>
+          <div class="fest-tipo">${fi.lb}</div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function delCambio(i) {
+  if (!confirm('¿Eliminar este cambio de ciclo?')) return;
+  cambios.splice(i, 1); saveCb(); showToast('🗑️ Ciclo eliminado'); render();
+}
+
+function delAllCambios() {
+  if (!confirm('¿Deseas borrar TODOS los cambios de ciclo y excepciones semanales para volver al estado inicial?')) return;
+  cambios = []; excepciones = {}; saveCb(); saveExc();
+  showToast('🔄 Ciclo original restablecido'); render();
+}
+
+// ════════════════════════════════════════════════════════════════
+// DESCARGA DIRECTA DE LA APP OFFLINE
+// ════════════════════════════════════════════════════════════════
+window.descargarApp = function() {
+  try {
+    // Copia limpia: sin la pantalla pintada en este momento (así el archivo no guarda una "foto" de los ajustes)
+    const clon = document.documentElement.cloneNode(true);
+    const limpiar = (sel, fn) => { const e = clon.querySelector(sel); if (e) fn(e); };
+    limpiar('#content', e => { e.innerHTML = CONTENIDO_INICIAL; });
+    limpiar('#tabbar', e => { e.innerHTML = ''; });
+    limpiar('#hbadge', e => { e.innerHTML = ''; e.removeAttribute('style'); });
+    limpiar('#mev', e => { e.style.display = 'none'; });
+    limpiar('#mcfg', e => { e.style.display = 'none'; });
+    limpiar('#toast', e => { e.className = 'toast'; e.textContent = ''; });
+    const htmlCompleto = "<!DOCTYPE html>\n" + clon.outerHTML;
+    const blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'turnos-funosa-corregido.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('📥 ¡Descargando archivo!');
+  } catch (err) {
+    alert('Prueba a usar la opción del navegador para guardar página.');
+  }
+};
+
+window.importarFestivos = function() {
+  const area = document.getElementById('import-json');
+  const txt = area.value.trim();
+  if (!txt) { showToast('⚠️ Campo vacío'); return; }
+  try {
+    const parsed = JSON.parse(txt);
+    for (const k in parsed) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) throw new Error('Formato de fecha inválido en ' + k);
+      if (!['fn', 'fl', 'fv', 'ff', 'fnoc'].includes(parsed[k])) throw new Error('Tipo no válido para ' + k);
+    }
+    festivosPersonalizados = Object.assign({}, festivosPersonalizados, parsed);
+    saveFest();
+    area.value = '';
+    showToast('✅ Festivos cargados correctamente');
+    render();
+  } catch (e) {
+    alert('Error al importar: ' + e.message);
+  }
+};
+
+// ════════════════════════════════════════════════════════════════
+// MODAL: GESTIÓN DE EVENTOS DIARIOS
+// ════════════════════════════════════════════════════════════════
+function openMEv(fecha) {
+  mevFecha = fecha;
+  const d = new Date(fecha + 'T12:00:00');
+  const { w, y } = isoW(d); const td = getTurno(y, w);
+  
+  document.getElementById('mev-fecha').textContent = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('mev-turno').innerHTML = `<span style="font-size:15px">${td.i.e}</span><span class="mtl" style="color:${td.i.dk}">Turno ${td.i.n} · ${td.override ? 'Fijo/Excepción' : td.p + 'ª semana'}</span>`;
+  
+  const ff = getFestivo(fecha);
+  const fi = document.getElementById('mev-festivo');
+  fi.innerHTML = ff ? `<div class="mfest-badge" style="background:${FEST_INFO[ff].bg};color:${FEST_INFO[ff].tx};border:1px solid ${FEST_INFO[ff].br}"><span>🗓️</span>${FEST_INFO[ff].lb}</div>` : '';
+  
+  const evs = eventos[fecha] || [];
+  document.getElementById('mev-evs').innerHTML = evs.map(e => {
+    const tc = TIPO_EV[e.tipo] || TIPO_EV.otro;
+    return `<div class="evex" style="background:${tc.bg}">
+      <span class="evext" style="color:${tc.tx}">${tc.lb} ${e.titulo}${e.hora ? ' · ' + e.hora : ''}</span>
+      <button class="delbtn" onclick="delEv('${fecha}',${e.id});openMEv('${fecha}')">✕</button>
+    </div>`;
+  }).join('');
+  
+  document.getElementById('ev-tit').value = '';
+  document.getElementById('ev-hora').value = '';
+  document.getElementById('ev-tipo').value = 'cole';
+  updAddBtn();
+  document.getElementById('addbtn').style.background = td.i.c;
+  document.getElementById('mev').style.display = 'flex';
+}
+
+function closeMEv(e) { if (e.target.id === 'mev') { document.getElementById('mev').style.display = 'none'; mevFecha = null; render(); } }
+function updAddBtn() { const b = document.getElementById('addbtn'); b.style.opacity = document.getElementById('ev-tit').value.trim() ? '1' : '.35'; }
+
+function addEv() {
+  const tit = document.getElementById('ev-tit').value.trim();
+  if (!tit || !mevFecha) return;
+  const tipo = document.getElementById('ev-tipo').value;
+  const hora = document.getElementById('ev-hora').value;
+  if (!eventos[mevFecha]) eventos[mevFecha] = [];
+  eventos[mevFecha].push({ titulo: tit, tipo, hora, id: Date.now() });
+  saveEv(); showToast('✅ Evento añadido');
+  document.getElementById('mev').style.display = 'none'; mevFecha = null; render();
+}
+
+function delEv(fecha, id) {
+  if (!eventos[fecha]) return;
+  eventos[fecha] = eventos[fecha].filter(e => e.id != id);
+  if (!eventos[fecha].length) delete eventos[fecha];
+  saveEv(); render();
+}
+
+// ════════════════════════════════════════════════════════════════
+// MODAL: MODIFICAR SEMANA (EXCEPCIÓN O CICLO)
+// ════════════════════════════════════════════════════════════════
+function openMCfg() {
+  cfgT = null; cfgP = null; cfgExcY = null; cfgExcW = null;
+  document.getElementById('cfg-fecha').value = '';
+  document.getElementById('cfgprev').style.display = 'none';
+  document.getElementById('mcfg-title').textContent = 'Configurar Rotación Base';
+  document.getElementById('mcfg-sub').textContent = 'Ajusta el ciclo general para el futuro.';
+  document.getElementById('exc-btn-del').style.display = 'none';
+  updTSel(); updPSel(); updCfgBtn();
+  document.getElementById('mcfg').style.display = 'flex';
+}
+
+window.openMCfgSem = function(y, w) {
+  cfgExcY = y;
+  cfgExcW = w;
+  
+  const ds = wDays(w, y); const lun = ds[0];
+  const fs = `${lun.getUTCFullYear()}-${String(lun.getUTCMonth() + 1).padStart(2, '0')}-${String(lun.getUTCDate()).padStart(2, '0')}`;
+  
+  const ta = getTurno(y, w);
+  cfgT = ta.override ? null : ta.l;
+  cfgP = ta.override ? null : ta.p;
+  
+  document.getElementById('cfg-fecha').value = fs;
+  document.getElementById('mcfg-title').textContent = `Configurar Semana ${w}/${y}`;
+  document.getElementById('mcfg-sub').innerHTML = `Fechas: <b>${fmt(ds[0])} al ${fmt(ds[6])} de ${y}</b>.<br>Estado actual: <b>${ta.i.n}</b> ${ta.override ? '(Forzado)' : `(${ta.p}ª sem)`}`;
+  
+  const excActual = excepciones[`${y}-${w}`];
+  ['M', 'T', 'N', 'L'].forEach(code => {
+    const btn = document.getElementById('exc-' + code);
+    if (excActual === code) {
+      btn.style.borderColor = T_INFO[code].c;
+      btn.style.background = T_INFO[code].bg;
+    } else {
+      btn.style.borderColor = '#E2E8F0';
+      btn.style.background = '#fff';
+    }
+  });
+  
+  document.getElementById('exc-btn-del').style.display = excActual ? 'block' : 'none';
+  
+  updTSel(); updPSel(); updCfgPrev(); updCfgBtn();
+  document.getElementById('mcfg').style.display = 'flex';
+};
+
+function closeMCfg(e) { if (e.target.id === 'mcfg') { document.getElementById('mcfg').style.display = 'none'; render(); } }
+window.closeMCfgBtn = function() { document.getElementById('mcfg').style.display = 'none'; render(); };
+
+window.saveExcepcion = function(turnoCode) {
+  if (!cfgExcY || !cfgExcW) return;
+  const key = `${cfgExcY}-${cfgExcW}`;
+  excepciones[key] = turnoCode;
+  saveExc();
+  showToast(`📌 Semana ${cfgExcW} fijada a ${T_INFO[turnoCode].n}`);
+  document.getElementById('mcfg').style.display = 'none';
+  render();
+};
+
+window.borrarExcepcion = function() {
+  if (!cfgExcY || !cfgExcW) return;
+  const key = `${cfgExcY}-${cfgExcW}`;
+  delete excepciones[key];
+  saveExc();
+  showToast(`🔄 Rotación automática restaurada en Sem. ${cfgExcW}`);
+  document.getElementById('mcfg').style.display = 'none';
+  render();
+};
+
+window.borrarExcepcionDirecta = function(key) {
+  delete excepciones[key];
+  saveExc();
+  showToast(`🔄 Restaurada rotación automática`);
+  render();
+};
+
+window.selT = function(t) { cfgT = t; updTSel(); updPSel(); updCfgPrev(); updCfgBtn(); };
+window.selP = function(p) { cfgP = p; updPSel(); updCfgPrev(); updCfgBtn(); };
+
+function updTSel() {
+  ['T', 'M', 'N'].forEach(t => {
+    const el = document.getElementById('to-' + t); if (!el) return;
+    const ti = T_INFO[t];
+    el.style.background = cfgT === t ? ti.bg : '#fff';
+    el.style.borderColor = cfgT === t ? ti.c : '#E2E8F0';
+  });
+}
+
+function updPSel() {
+  [1, 2].forEach(p => {
+    const el = document.getElementById('po-' + p); if (!el) return;
+    const ti = cfgT ? T_INFO[cfgT] : T_INFO.T;
+    if (cfgP === p) {
+      el.style.background = ti.c; el.style.borderColor = ti.c; el.style.color = '#fff';
+    } else {
+      el.style.background = '#fff'; el.style.borderColor = '#E2E8F0'; el.style.color = '#334155';
+    }
+  });
+}
+
+function updCfgPrev() {
+  const fv = document.getElementById('cfg-fecha').value;
+  const pr = document.getElementById('cfgprev');
+  if (!cfgT || !cfgP || !fv) { pr.style.display = 'none'; return; }
+  const d = new Date(fv + 'T12:00:00'); const { w, y } = isoW(d);
+  const ti = T_INFO[cfgT]; const ds = wDays(w, y);
+  pr.style.display = 'block';
+  pr.innerHTML = `<b>Vista previa del Ciclo:</b> Desde sem. ${w}/${y} (${fmt(ds[0])}–${fmt(ds[6])}) en adelante se iniciará con ${ti.e} <b>${ti.n}</b> (sem. ${cfgP}ª del bloque)`;
+}
+
+function updCfgBtn() {
+  const b = document.getElementById('cfgsave'); if (!b) return;
+  const ok = cfgT && cfgP && document.getElementById('cfg-fecha').value;
+  b.style.opacity = ok ? '1' : '.35';
+}
+
+document.getElementById('cfg-fecha').addEventListener('input', () => { updCfgPrev(); updCfgBtn(); });
+
+window.saveCambio = function() {
+  const fv = document.getElementById('cfg-fecha').value;
+  if (!cfgT || !cfgP || !fv) return;
+  const d = new Date(fv + 'T12:00:00'); const { w, y } = isoW(d);
+  const ex = cambios.findIndex(c => c.y === y && c.w === w);
+  const nu = { y, w, t: cfgT, p: cfgP };
+  if (ex >= 0) cambios[ex] = nu; else cambios.push(nu);
+  saveCb(); showToast(`✅ Ciclo reajustado desde Sem. ${w}/${y}`);
+  document.getElementById('mcfg').style.display = 'none';
+  render();
+};
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 2400);
+}
+
+render();
+</script>
+
+<script>
+// Modo sin conexión: solo se activa cuando la app se abre desde una dirección web (https), no desde un archivo suelto
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body></html>
